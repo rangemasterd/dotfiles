@@ -1,0 +1,39 @@
+# ~/.zshrc — managed by chezmoi. Edit with: chezmoi edit ~/.zshrc
+
+# --- oh-my-zsh -------------------------------------------------------------
+export ZSH="$HOME/.oh-my-zsh"
+ZSH_THEME="avit"
+plugins=(git docker docker-compose zsh-autosuggestions kubectl gcloud)
+source "$ZSH/oh-my-zsh.sh"
+
+# --- environment -----------------------------------------------------------
+export EDITOR=vim
+export VISUAL=vim
+
+# --- history ---------------------------------------------------------------
+HISTSIZE=100000
+SAVEHIST=100000
+setopt HIST_IGNORE_ALL_DUPS HIST_REDUCE_BLANKS SHARE_HISTORY
+
+# --- PATH ------------------------------------------------------------------
+typeset -U path
+path=("$HOME/.local/bin" $path)
+
+# --- nvm -------------------------------------------------------------------
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+
+# --- sdkman ----------------------------------------------------------------
+export SDKMAN_DIR="$HOME/.sdkman"
+[[ -s "$SDKMAN_DIR/bin/sdkman-init.sh" ]] && source "$SDKMAN_DIR/bin/sdkman-init.sh"
+
+# --- completions -----------------------------------------------------------
+(( $+commands[ng] )) && source <(ng completion script)
+
+# --- machine-local overrides (not tracked) ---------------------------------
+[[ -f "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
+
+# --- syntax highlighting (must be last) ------------------------------------
+[[ -f /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] && \
+  source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh

@@ -1,0 +1,68 @@
+" ~/.vimrc — managed by chezmoi. Edit with: chezmoi edit ~/.vimrc
+
+set nocompatible
+filetype plugin indent on
+syntax on
+
+" --- UI ---------------------------------------------------------------------
+set number relativenumber
+set ruler showcmd laststatus=2
+set cursorline
+set scrolloff=5 sidescrolloff=5
+set wildmenu wildmode=longest:full,full
+set signcolumn=auto
+set belloff=all
+set background=dark
+
+" --- editing ----------------------------------------------------------------
+set encoding=utf-8
+set backspace=indent,eol,start
+set expandtab tabstop=4 shiftwidth=4 softtabstop=4
+set autoindent smartindent
+set nowrap
+set hidden
+set mouse=a
+set clipboard^=unnamedplus
+
+" --- search -----------------------------------------------------------------
+set incsearch hlsearch ignorecase smartcase
+
+" --- files ------------------------------------------------------------------
+set autoread
+set nobackup nowritebackup
+set undofile undodir=~/.vim/undo//
+set directory=~/.vim/swap//
+for s:dir in [&undodir, &directory]
+  let s:path = expand(substitute(s:dir, '//$', '', ''))
+  if !isdirectory(s:path) | call mkdir(s:path, 'p', 0700) | endif
+endfor
+
+" --- whitespace -------------------------------------------------------------
+set list listchars=tab:»\ ,trail:·,nbsp:␣
+
+" --- netrw ------------------------------------------------------------------
+let g:netrw_banner = 0
+let g:netrw_liststyle = 3
+
+" --- keys -------------------------------------------------------------------
+let mapleader = ' '
+nnoremap <silent> <leader><space> :nohlsearch<CR>
+nnoremap <leader>w :write<CR>
+nnoremap <leader>e :Explore<CR>
+nnoremap <C-h> <C-w>h
+nnoremap <C-j> <C-w>j
+nnoremap <C-k> <C-w>k
+nnoremap <C-l> <C-w>l
+
+" --- filetypes --------------------------------------------------------------
+augroup user_filetypes
+  autocmd!
+  autocmd FileType yaml,json,javascript,typescript,html,css,scss setlocal ts=2 sw=2 sts=2
+  autocmd FileType gitcommit setlocal spell textwidth=72
+  autocmd FileType make setlocal noexpandtab
+augroup END
+
+" --- machine-local overrides (not tracked) ----------------------------------
+if filereadable(expand('~/.vimrc.local'))
+  source ~/.vimrc.local
+endif

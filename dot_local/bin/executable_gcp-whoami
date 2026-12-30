@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Show which Google Cloud identity, project and configuration gcloud is using.
+set -euo pipefail
+
+prog="$(basename "$0")"
+
+usage() {
+  cat <<EOF
+Usage: $prog [options]
+
+Show the active gcloud configuration, account, project, region/zone,
+Application Default Credentials and any CLOUDSDK_* overrides.
+Works offline: it only reads local gcloud config.
+
+Options:
+  -h, --help  show this help
+EOF
+}
+
+case "${1:-}" in
+  "") ;;
+  -h|--help) usage; exit 0 ;;
+  *) echo "$prog: unknown argument: $1" >&2; usage >&2; exit 1 ;;
+esac
+
+command -v gcloud >/dev/null 2>&1 || { echo "$prog: gcloud is not installed" >&2; exit 1; }
+
+get() {
+  local v
+  v="$(gcloud config get-value "$1" 2>/dev/null || true)"
+  echo "${v:-(unset)}"
+}
+
+config="$(gcloud config configurations list --filter='is_active=true' --format='value(name)' 2>/dev/null || true)"
+
+printf '%-14s %s\n' "configuration" "${config:-(unknown)}"
+printf '%-14s %s\n' "account"       "$(get core/account)"
+printf '%-14s %s\n' "project"       "$(get core/project)"
+printf '%-14s %s\n' "region"        "$(get compute/region)"
+printf '%-14s %s\n' "zone"          "$(get compute/zone)"
+
+config_dir="${CLOUDSDK_CONFIG:-$HOME/.config/gcloud}"
+if [[ -n "${GOOGLE_APPLICATION_CREDENTIALS:-}" ]]; then
+  adc="$GOOGLE_APPLICATION_CREDENTIALS (from GOOGLE_APPLICATION_CREDENTIALS)"
+elif [[ -f "$config_dir/application_default_credentials.json" ]]; then
+  adc="$config_dir/application_default_credentials.json"
+else
+  adc="(none — run: gcloud auth application-default login)"
+fi
+printf '%-14s %s\n' "ADC" "$adc"
+
+overrides="$(env | grep -E '^CLOUDSDK_' | sort || true)"
+if [[ -n "$overrides" ]]; then
+  echo
+  echo "Environment overrides:"
+  # Hide values that look like credentials.
+  echo "$overrides" \
+    | sed -E 's/^([^=]*(PASSWORD|SECRET|TOKEN|KEY)[^=]*)=.*/\1=********/' \
+    | sed 's/^/  /'
+fi

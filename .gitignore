@@ -1,0 +1,16 @@
+# JetBrains IDE project files
+.idea/
+
+# Vim swap and backup files
+*.swp
+*.swo
+*~
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Never commit: machine-local overrides (~/.zshrc.local, ~/.vimrc.local)
+# and unencrypted SSH private keys added with `chezmoi add`
+*.local
+private_id_*

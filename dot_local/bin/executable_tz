@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Show your local time next to UTC and, optionally, another timezone."""
+import argparse
+import re
+import sys
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, available_timezones
+
+EXAMPLES = """examples:
+  tz                      local time and UTC
+  tz tokyo                local time, UTC and Asia/Tokyo
+  tz America/New_York     full timezone names work too
+  tz UTC+5:30             so do fixed offsets
+  tz -t 15:30 new york    convert 15:30 local time today
+"""
+
+
+def parse_time(text):
+    try:
+        return datetime.strptime(text, "%H:%M").time()
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"'{text}' is not a time like 15:30")
+
+
+def find_zone(text, when):
+    """Return (label, tzinfo) for a timezone name, city or UTC offset."""
+    offset = re.fullmatch(r"(?:utc|gmt)([+-])(\d{1,2})(?::?([0-5]\d))?", text, re.I)
+    if offset:
+        sign, hours, minutes = offset.groups()
+        delta = timedelta(hours=int(hours), minutes=int(minutes or 0))
+        if delta >= timedelta(hours=24):
+            sys.exit(f"tz: '{text}' is not a valid UTC offset")
+        return text.upper(), timezone(-delta if sign == "-" else delta)
+
+    wanted = re.sub(r"\s+", "_", text.strip()).lower()
+    names = sorted(available_timezones())
+
+    for name in names:
+        if name.lower() == wanted:
+            return name, ZoneInfo(name)
+
+    # City name. Some cities are listed twice (Asia/Istanbul, Europe/Istanbul).
+    cities = [n for n in names if n.lower().split("/")[-1] == wanted]
+    if cities and len({when.astimezone(ZoneInfo(n)).utcoffset() for n in cities}) == 1:
+        return cities[0], ZoneInfo(cities[0])
+
+    matches = cities or [n for n in names if wanted and wanted in n.lower()]
+    if len(matches) == 1:
+        return matches[0], ZoneInfo(matches[0])
+    if matches:
+        shown = "\n  ".join(matches[:15])
+        more = f"\n  ... and {len(matches) - 15} more" if len(matches) > 15 else ""
+        sys.exit(f"tz: '{text}' matches several timezones:\n  {shown}{more}")
+    sys.exit(f"tz: unknown timezone '{text}' (try a city, like 'tokyo')")
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        prog="tz",
+        description=__doc__,
+        epilog=EXAMPLES,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("zone", nargs="*", help="city, timezone name or UTC offset")
+    parser.add_argument(
+        "-t", "--time", type=parse_time, metavar="HH:MM",
+        help="local time to convert (default: now)",
+    )
+    args = parser.parse_args()
+
+    now = datetime.now()
+    if args.time:
+        now = datetime.combine(now.date(), args.time)
+    local = now.astimezone()
+
+    rows = [("local", local), ("UTC", local.astimezone(timezone.utc))]
+    if args.zone:
+        label, zone = find_zone(" ".join(args.zone), local)
+        if label != "UTC":
+            rows.append((label, local.astimezone(zone)))
+
+    width = max(len(label) for label, _ in rows)
+    for label, when in rows:
+        offset = when.strftime("%z")
+        print(f"{label:<{width}}  {when:%Y-%m-%d %H:%M}  UTC{offset[:3]}:{offset[3:5]}")
+
+
+if __name__ == "__main__":
+    main()

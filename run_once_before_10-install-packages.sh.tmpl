@@ -1,0 +1,27 @@
+{{- if eq .chezmoi.os "linux" -}}
+#!/usr/bin/env bash
+# Runs once per machine, before dotfiles are written.
+set -euo pipefail
+
+# Shell/editor/git, plus what the ~/.local/bin scripts need:
+# tree (treefind), ghostscript (mergepdfs), python3 (myip, url),
+# ruby (nato, notify), notify-send (notify).
+packages=(zsh vim git git-delta zsh-syntax-highlighting curl tree ghostscript python3 ruby)
+
+if command -v apt-get >/dev/null 2>&1; then
+    sudo apt-get update
+    sudo apt-get install -y "${packages[@]}" libnotify-bin
+elif command -v dnf >/dev/null 2>&1; then
+    sudo dnf install -y "${packages[@]}" libnotify
+elif command -v pacman >/dev/null 2>&1; then
+    sudo pacman -S --needed --noconfirm zsh vim git git-delta zsh-syntax-highlighting curl tree ghostscript python ruby libnotify
+else
+    echo "No supported package manager found; install manually: ${packages[*]}" >&2
+fi
+
+# Make zsh the login shell.
+zsh_path="$(command -v zsh || true)"
+if [ -n "$zsh_path" ] && [ "$(getent passwd "$USER" | cut -d: -f7)" != "$zsh_path" ]; then
+    chsh -s "$zsh_path"
+fi
+{{ end -}}
